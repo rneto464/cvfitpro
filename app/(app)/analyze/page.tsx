@@ -159,7 +159,7 @@ export default function AnalyzePage() {
             )}
 
             {/* Analysis Result */}
-            <AnalysisResultV2 result={result} />
+            <AnalysisResultV2 result={result} file={file} jobDescription={jobDescription} />
           </div>
         </div>
       )}

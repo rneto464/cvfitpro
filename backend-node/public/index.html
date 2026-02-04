@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Otimização de Currículos</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+        .container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #1a1a1a;
+            margin-top: 0;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .step-container {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            background-color: #fafbfc;
+        }
+        .step-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+            color: #0366d6;
+            display: flex;
+            align-items: center;
+        }
+        .step-number {
+            background-color: #0366d6;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 0.9em;
+        }
+        .upload-area {
+            border: 2px dashed #dfe2e5;
+            padding: 40px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .upload-area:hover {
+            border-color: #0366d6;
+            background-color: #f1f8ff;
+        }
+        .btn {
+            background-color: #2ea44f;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.2s;
+        }
+        .btn:hover {
+            background-color: #2c974b;
+        }
+        .btn:disabled {
+            background-color: #94d3a2;
+            cursor: not-allowed;
+        }
+        .status-area {
+            margin-top: 20px;
+            display: none;
+        }
+        .status-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            color: #586069;
+        }
+        .status-step.active {
+            color: #0366d6;
+            font-weight: 500;
+        }
+        .status-step.completed {
+            color: #2ea44f;
+        }
+        .status-icon {
+            margin-right: 10px;
+            width: 20px;
+        }
+        .preview-area {
+            margin-top: 30px;
+            border-top: 1px solid #e1e4e8;
+            padding-top: 30px;
+            display: none;
+        }
+        iframe {
+            width: 100%;
+            height: 600px;
+            border: 1px solid #e1e4e8;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        input[type="file"] {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Otimizador de Currículos PDF</h1>
+        
+        <div class="step-container">
+            <div class="step-title">
+                <span class="step-number">1</span>
+                Upload do Currículo Original
+            </div>
+            <div class="upload-area" onclick="document.getElementById('pdf-upload').click()">
+                <input type="file" id="pdf-upload" accept=".pdf" onchange="handleFileSelect(this)">
+                <p id="file-label">Clique para selecionar um arquivo PDF ou arraste-o aqui</p>
+                <small style="color: #6a737d">O sistema irá extrair, analisar e regenerar seu currículo mantendo o layout original.</small>
+            </div>
+        </div>
+
+        <div class="step-container">
+            <div class="step-title">
+                <span class="step-number">2</span>
+                Processamento
+            </div>
+            <button id="process-btn" class="btn" onclick="processUploadedPDF()" disabled>Iniciar Processamento</button>
+            
+            <div id="status-area" class="status-area">
+                <div class="status-step" id="step-extract">
+                    <span class="status-icon">○</span> Extraindo texto do PDF original...
+                </div>
+                <div class="status-step" id="step-analyze">
+                    <span class="status-icon">○</span> Enviando para análise inteligente (Simulado)...
+                </div>
+                <div class="status-step" id="step-generate">
+                    <span class="status-icon">○</span> Gerando novo PDF otimizado...
+                </div>
+            </div>
+        </div>
+
+        <div id="preview-area" class="preview-area">
+            <div class="step-title">
+                <span class="step-number">3</span>
+                Resultado Final
+            </div>
+            <p>Seu currículo foi otimizado com sucesso! Veja o resultado abaixo:</p>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <a id="download-link" href="#" download="curriculo_otimizado.pdf" style="text-decoration: none;">
+                    <button class="btn" style="width: auto; background-color: #0366d6;">⬇️ Baixar PDF Otimizado</button>
+                </a>
+            </div>
+            <iframe id="pdf-preview"></iframe>
+        </div>
+    </div>
+
+    <script>
+        function handleFileSelect(input) {
+            const label = document.getElementById('file-label');
+            const btn = document.getElementById('process-btn');
+            
+            if (input.files && input.files[0]) {
+                label.innerHTML = `Arquivo selecionado: <strong>${input.files[0].name}</strong>`;
+                label.style.color = '#0366d6';
+                btn.disabled = false;
+            } else {
+                label.innerText = 'Clique para selecionar um arquivo PDF ou arraste-o aqui';
+                label.style.color = 'inherit';
+                btn.disabled = true;
+            }
+        }
+
+        function updateStatus(stepId, status) {
+            const step = document.getElementById(stepId);
+            const icon = step.querySelector('.status-icon');
+            
+            if (status === 'active') {
+                step.className = 'status-step active';
+                icon.innerHTML = '➤';
+            } else if (status === 'completed') {
+                step.className = 'status-step completed';
+                icon.innerHTML = '✓';
+            } else {
+                step.className = 'status-step';
+                icon.innerHTML = '○';
+            }
+        }
+
+        async function processUploadedPDF() {
+            const fileInput = document.getElementById('pdf-upload');
+            const file = fileInput.files[0];
+            const btn = document.getElementById('process-btn');
+            const statusArea = document.getElementById('status-area');
+            const previewArea = document.getElementById('preview-area');
+
+            if (!file) return;
+
+            // Reset UI
+            btn.disabled = true;
+            statusArea.style.display = 'block';
+            previewArea.style.display = 'none';
+            updateStatus('step-extract', 'active');
+            updateStatus('step-analyze', '');
+            updateStatus('step-generate', '');
+
+            const formData = new FormData();
+            formData.append('pdf', file);
+
+            try {
+                // Simulate steps visual delay for better UX (since the API does it all in one go)
+                setTimeout(() => {
+                    updateStatus('step-extract', 'completed');
+                    updateStatus('step-analyze', 'active');
+                }, 1000);
+
+                setTimeout(() => {
+                    updateStatus('step-analyze', 'completed');
+                    updateStatus('step-generate', 'active');
+                }, 2500);
+
+                const response = await fetch('/api/v1/pdf/process', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = URL.createObjectURL(blob);
+                    
+                    setTimeout(() => {
+                        updateStatus('step-generate', 'completed');
+                        previewArea.style.display = 'block';
+                        document.getElementById('pdf-preview').src = url;
+                        
+                        // Setup download link
+                        const downloadLink = document.getElementById('download-link');
+                        downloadLink.href = url;
+                        
+                        btn.disabled = false;
+                        btn.innerText = 'Processar Outro Arquivo';
+                    }, 3500);
+                    
+                } else {
+                    const errorText = await response.text();
+                    alert('Erro ao processar PDF: ' + errorText);
+                    btn.disabled = false;
+                    statusArea.style.display = 'none';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Erro de conexão com o servidor');
+                btn.disabled = false;
+                statusArea.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
   CheckCircle2,
   TrendingUp,
   AlertCircle,
   Sparkles,
-  Target
+  Target,
+  FileDown,
+  Loader2
 } from "lucide-react";
 import type { AnalysisResult as AnalysisResultType } from "@/lib/ats/analyzer";
 import { ScoreVisualizer } from "./score-visualizer";
@@ -29,10 +32,47 @@ import { trackConversionEvent } from "@/lib/utils/conversion";
 
 interface AnalysisResultProps {
   result: AnalysisResultType;
+  file?: File | null;
+  jobDescription?: string;
 }
 
-export function AnalysisResultV2({ result }: AnalysisResultProps) {
+export function AnalysisResultV2({ result, file, jobDescription }: AnalysisResultProps) {
   const [isVisible, setIsVisible] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const handleGeneratePdf = async () => {
+    if (!file) return;
+    setIsGenerating(true);
+    try {
+      const formData = new FormData();
+      formData.append('pdf', file);
+      if (jobDescription) {
+        formData.append('jobDescription', jobDescription);
+      }
+      
+      const response = await fetch('http://localhost:3001/api/v1/pdf/process', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) throw new Error('Failed to generate PDF');
+      
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'curriculo-otimizado.pdf';
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao gerar PDF');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
 
   useEffect(() => {
     // Track page view
@@ -83,6 +123,30 @@ export function AnalysisResultV2({ result }: AnalysisResultProps) {
 
         {/* Score Visualization */}
         <ScoreVisualizer score={result.score} animated={true} size="lg" />
+
+        {/* PDF Download Button */}
+        {file && (
+          <div className="flex justify-center mt-4 mb-8">
+            <Button 
+              onClick={handleGeneratePdf} 
+              disabled={isGenerating}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-all flex items-center gap-2"
+              size="lg"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Gerando PDF Otimizado...
+                </>
+              ) : (
+                <>
+                  <FileDown className="h-5 w-5" />
+                  Baixar Currículo Otimizado (PDF)
+                </>
+              )}
+            </Button>
+          </div>
+        )}
 
         {/* Primary CTA - Prominent if score needs improvement */}
         {result.score < 80 && (
